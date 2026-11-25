@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block page_title %}Dashboard <span class='text-muted fs-5 fw-normal ms-2'>| Hello, {{ session.full_name or session.username }}</span>{% endblock %}
+
+{% block content %}
+<!-- Hidden data for JS charts -->
+<script id="severity-chart-data" type="application/json">
+    {{ severity_chart | tojson | safe }}
+</script>
+<script id="timeline-chart-data" type="application/json">
+    {{ timeline_chart | tojson | safe }}
+</script>
+
+<!-- KPI Row -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card glass-card kpi-card border-top-cyan h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1 text-uppercase fw-semibold small">Total Logs</p>
+                        <h3 class="mb-0 fw-bold" data-count="{{ stats.total_logs }}">{{ stats.total_logs }}</h3>
+                    </div>
+                    <div class="icon-circle bg-cyan-subtle text-cyan">
+                        <i class="bi bi-journal-text fs-4"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-success small"><i class="bi bi-arrow-up-right"></i> +5.2% from last week</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card glass-card kpi-card border-top-danger h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1 text-uppercase fw-semibold small">Active Alerts</p>
+                        <h3 class="mb-0 fw-bold" data-count="{{ stats.total_alerts }}">{{ stats.total_alerts }}</h3>
+                    </div>
+                    <div class="icon-circle bg-danger-subtle text-danger">
+                        <i class="bi bi-exclamation-triangle fs-4"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-danger small"><i class="bi bi-arrow-up-right"></i> +12 alerts today</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card glass-card kpi-card border-top-success h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1 text-uppercase fw-semibold small">Total Incidents</p>
+                        <h3 class="mb-0 fw-bold" data-count="{{ stats.total_incidents }}">{{ stats.total_incidents }}</h3>
+                    </div>
+                    <div class="icon-circle bg-success-subtle text-success">
+                        <i class="bi bi-flag fs-4"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-success small"><i class="bi bi-check-circle"></i> Active tracking</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card glass-card kpi-card border-top-blue h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="text-muted mb-1 text-uppercase fw-semibold small">Total Users</p>
+                        <h3 class="mb-0 fw-bold" data-count="{{ stats.total_users }}">{{ stats.total_users }}</h3>
+                    </div>
+                    <div class="icon-circle bg-blue-subtle text-blue">
+                        <i class="bi bi-people fs-4"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-muted small"><i class="bi bi-dash"></i> No change</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons Row -->
+<div class="row mb-4">
+    <div class="col-12 d-flex gap-2">
+        <button class="btn btn-warning" onclick="runCorrelation()">
+            <i class="bi bi-link-45deg me-1"></i> Run Correlation
+        </button>
+        <button class="btn btn-info" onclick="updateRiskScores()">
+            <i class="bi bi-arrow-repeat me-1"></i> Update Risk Scores
+        </button>
+    </div>
+</div>
+
+<!-- Severity Counts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card glass-card bg-critical-gradient">
+            <div class="card-body text-center p-3">
+                <h4 class="mb-0 fw-bold">{{ stats.critical_count }}</h4>
+                <span class="text-muted small text-uppercase">Critical Alerts</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card glass-card bg-danger-gradient">
+            <div class="card-body text-center p-3">
+                <h4 class="mb-0 fw-bold">{{ stats.high_count }}</h4>
+                <span class="text-muted small text-uppercase">High Alerts</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card glass-card bg-warning-gradient">
+            <div class="card-body text-center p-3">
+                <h4 class="mb-0 fw-bold">{{ stats.medium_count }}</h4>
+                <span class="text-muted small text-uppercase">Medium Alerts</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card glass-card bg-success-gradient">
+            <div class="card-body text-center p-3">
+                <h4 class="mb-0 fw-bold">{{ stats.low_count }}</h4>
+                <span class="text-muted small text-uppercase">Low Alerts</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card glass-card h-100">
+            <div class="card-header border-0 bg-transparent pt-3 pb-0">
+                <h6 class="mb-0 fw-semibold">Logs by Severity</h6>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center p-2" style="position: relative; height: 280px;">
+                <canvas id="severityDoughnutChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card glass-card h-100">
+            <div class="card-header border-0 bg-transparent pt-3 pb-0">
+                <h6 class="mb-0 fw-semibold">Log Activity Timeline</h6>
+            </div>
+            <div class="card-body p-3" style="position: relative; height: 280px;">
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Alerts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card glass-card h-100">
+            <div class="card-header border-bottom border-secondary pt-3 pb-2 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-semibold">Recent Alerts</h6>
+                <a href="/alerts" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 custom-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Severity</th>
+                                <th>Title</th>
+                                <th>Assigned To</th>
+                                <th>Status</th>
+                                <th>Time</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for alert in recent_alerts %}
+                            <tr>
+                                <td><span class="badge badge-severity-{{ alert.severity|lower }}">{{ alert.severity }}</span></td>
+                                <td class="">{{ alert.title }}</td>
+                                <td><span class="badge bg-secondary"><i class="bi bi-person me-1"></i>{{ alert.assigned_user or 'Unassigned' }}</span></td>
+                                <td><span class="badge badge-status-{{ alert.status|lower|replace(' ', '-') }}">{{ alert.status }}</span></td>
+                                <td class="text-muted small time-ago" data-time="{{ alert.created_at }}">{{ alert.created_at }}</td>
+                                <td style="white-space: nowrap; width: 140px;">
+                                    <div class="d-flex justify-content-center gap-2 flex-nowrap">
+                                        <a href="/alerts" class="btn btn-sm btn-outline-info px-2" title="View"><i class="bi bi-eye"></i> View</a>
+                                        <a href="/alerts" class="btn btn-sm btn-outline-primary px-2" title="Edit"><i class="bi bi-pencil"></i> Edit</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center text-muted py-3">No recent alerts found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Logs Row -->
+<div class="row">
+    <div class="col-12">
+        <div class="card glass-card">
+            <div class="card-header border-bottom border-secondary pt-3 pb-2 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-semibold">Recent Log Events</h6>
+                <a href="/logs" class="btn btn-sm btn-outline-primary">View All Logs</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 custom-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Severity</th>
+                                <th>Type</th>
+                                <th>Source IP</th>
+                                <th>Dest IP</th>
+                                <th>Message</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in recent_logs %}
+                            <tr>
+                                <td class="text-muted small time-format" data-time="{{ log.timestamp }}">{{ log.timestamp }}</td>
+                                <td><span class="badge badge-severity-{{ log.severity|lower }}">{{ log.severity }}</span></td>
+                                <td>{{ log.event_type }}</td>
+                                <td class="font-monospace">{{ log.source_ip or '-' }}</td>
+                                <td class="font-monospace">{{ log.dest_ip or '-' }}</td>
+                                <td class="text-truncate" style="max-width: 250px;" title="{{ log.message }}">{{ log.message }}</td>
+                                <td style="white-space: nowrap; width: 140px;">
+                                    <div class="d-flex justify-content-center gap-2 flex-nowrap">
+                                        <a href="/logs" class="btn btn-sm btn-outline-info px-2" title="View"><i class="bi bi-eye"></i> View</a>
+                                        <a href="/logs" class="btn btn-sm btn-outline-primary px-2" title="Edit"><i class="bi bi-pencil"></i> Edit</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="7" class="text-center text-muted py-3">No logs collected yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Severity Doughnut Chart
+    const severityCtx = document.getElementById('severityDoughnutChart');
+    if (severityCtx) {
+        new Chart(severityCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ severity_chart.labels | tojson | safe }},
+                datasets: [{
+                    data: {{ severity_chart.data | tojson | safe }},
+                    backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#0dcaf0', '#6c757d'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { color: '#495057' } }
+                }
+            }
+        });
+    }
+
+    // Log Activity Timeline
+    const timelineCtx = document.getElementById('timelineChart');
+    if (timelineCtx) {
+        new Chart(timelineCtx, {
+            type: 'line',
+            data: {
+                labels: {{ timeline_chart.labels | tojson | safe }},
+                datasets: [{
+                    label: 'Logs Processed',
+                    data: {{ timeline_chart.data | tojson | safe }},
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#e9ecef' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+});
+</script>
+
+<script>
+function handleApiCall(btnElement, url, successMessage) {
+    const originalText = btnElement.innerHTML;
+    btnElement.disabled = true;
+    btnElement.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Running...';
+    
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        let details = '';
+        if (data.alerts_created !== undefined) details = ` (${data.alerts_created} alerts created)`;
+        if (data.updated !== undefined) details = ` (${data.updated} risks updated)`;
+        showToast(successMessage + details, 'success');
+        
+        // Refresh the page after 2 seconds to show new data
+        setTimeout(() => window.location.reload(), 2000);
+    })
+    .catch(error => {
+        showToast('Error executing operation', 'danger');
+        console.error('Error:', error);
+    })
+    .finally(() => {
+        btnElement.disabled = false;
+        btnElement.innerHTML = originalText;
+    });
+}
+
+function runDetectionScan() {
+    const btn = event.currentTarget;
+    handleApiCall(btn, '/api/detection/run', 'Detection scan completed');
+}
+
+function runCorrelation() {
+    const btn = event.currentTarget;
+    handleApiCall(btn, '/api/correlation/run', 'Correlation engine completed');
+}
+
+function updateRiskScores() {
+    const btn = event.currentTarget;
+    handleApiCall(btn, '/api/risk/update', 'Risk scores updated');
+}
+</script>
+{% endblock %}

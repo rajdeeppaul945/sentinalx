@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('alerts.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to Alerts</a>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white pt-3">
+                <h5 class="fw-bold text-navy mb-0">Alert #{{ alert.alert_id }}: {{ alert.title }}</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ alert.description }}</p>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tr><th>Severity:</th><td>{{ alert.severity }}</td></tr>
+                            <tr><th>Risk Score:</th><td>{{ alert.risk_score }}/100</td></tr>
+                            <tr><th>Source IP:</th><td>{{ alert.source_ip }}</td></tr>
+                            <tr><th>Created At:</th><td>{{ alert.created_at }}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tr><th>Rule Triggered:</th><td>{{ alert.rule_name }}</td></tr>
+                            <tr><th>MITRE Technique:</th><td>{{ alert.mitre_technique }} - {{ alert.technique_name }}</td></tr>
+                            <tr><th>Status:</th><td><span class="badge bg-secondary">{{ alert.status }}</span></td></tr>
+                            <tr><th>Assigned To:</th><td>{{ alert.assigned_user or 'Unassigned' }}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% if log %}
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white pt-3">
+                <h6 class="fw-bold mb-0">Triggering Log</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered table-sm mb-0">
+                    <tr><th>Event Type</th><td>{{ log.event_type }}</td></tr>
+                    <tr><th>Message</th><td>{{ log.message }}</td></tr>
+                    <tr><th>Timestamp</th><td>{{ log.timestamp }}</td></tr>
+                </table>
+                <a href="{{ url_for('logs.details', log_id=log.log_id) }}" class="btn btn-sm btn-outline-primary mt-2">View Full Log</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white pt-3">
+                <h6 class="fw-bold mb-0">Actions</h6>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('alerts.update_status', alert_id=alert.alert_id) }}" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Update Status</label>
+                        <select name="status" class="form-select">
+                            <option value="New" {% if alert.status == 'New' %}selected{% endif %}>New</option>
+                            <option value="Investigating" {% if alert.status == 'Investigating' %}selected{% endif %}>Investigating</option>
+                            <option value="Resolved" {% if alert.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                            <option value="False Positive" {% if alert.status == 'False Positive' %}selected{% endif %}>False Positive</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Update</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

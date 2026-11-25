@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold text-navy">Incident Management</h4>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Incident #</th>
+                        <th>Created At</th>
+                        <th>Title</th>
+                        <th>Severity</th>
+                        <th>Risk Score</th>
+                        <th>Status</th>
+                        <th>Assigned To</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inc in incidents %}
+                    <tr>
+                        <td><strong>{{ inc.incident_number }}</strong></td>
+                        <td>{{ inc.created_at }}</td>
+                        <td>{{ inc.title }}</td>
+                        <td>
+                            {% if inc.severity == 'Critical' %}<span class="badge bg-danger">Critical</span>
+                            {% elif inc.severity == 'High' %}<span class="badge bg-warning text-dark">High</span>
+                            {% elif inc.severity == 'Medium' %}<span class="badge bg-info">Medium</span>
+                            {% else %}<span class="badge bg-success">Low</span>{% endif %}
+                        </td>
+                        <td>{{ inc.risk_score }}</td>
+                        <td><span class="badge bg-secondary">{{ inc.status }}</span></td>
+                        <td>{{ inc.assigned_user or 'Unassigned' }}</td>
+                        <td>
+                            <a href="{{ url_for('incidents.details', incident_id=inc.incident_id) }}" class="btn btn-sm btn-primary">Investigate</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

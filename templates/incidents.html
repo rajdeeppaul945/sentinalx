@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block page_title %}Incident Management
+{% endblock %}
+
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card glass-card border-top-danger h-100">
+            <div class="card-body p-3 text-center">
+                <h6 class="text-muted text-uppercase mb-2">New Incidents</h6>
+                <h2 class="text-danger mb-0 fw-bold">{{ incidents | selectattr('status', 'equalto', 'New') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card glass-card border-top-warning h-100">
+            <div class="card-body p-3 text-center">
+                <h6 class="text-muted text-uppercase mb-2">In Progress</h6>
+                <h2 class="text-warning mb-0 fw-bold">{{ incidents | selectattr('status', 'equalto', 'In Progress') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card glass-card border-top-success h-100">
+            <div class="card-body p-3 text-center">
+                <h6 class="text-muted text-uppercase mb-2">Resolved</h6>
+                <h2 class="text-success mb-0 fw-bold">{{ incidents | selectattr('status', 'equalto', 'Resolved') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card glass-card border-top-cyan h-100">
+            <div class="card-body p-3 text-center">
+                <h6 class="text-muted text-uppercase mb-2">Total Incidents</h6>
+                <h2 class="text-cyan mb-0 fw-bold">{{ incidents | length }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addIncidentModal">
+        <i class="bi bi-plus-lg me-1"></i> Create Incident
+    </button>
+</div>
+
+<div class="card glass-card mb-4">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover custom-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Severity</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Assigned To</th>
+                        <th>Alerts</th>
+                        <th>Risk Score</th>
+                        <th>Created</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for incident in incidents %}
+                    <tr>
+                        <td class="text-muted small">INC-{{ incident.incident_id }}</td>
+                        <td><span class="badge badge-severity-{{ incident.severity|lower }}">{{ incident.severity }}</span></td>
+                        <td class="fw-medium">{{ incident.title }}</td>
+                        <td><span class="badge badge-status-{{ incident.status|lower|replace(' ', '-') }}">{{ incident.status }}</span></td>
+                        <td><span class="badge bg-secondary"><i class="bi bi-person me-1"></i>{{ incident.assigned_user or 'Unassigned' }}</span></td>
+                        <td><span class="badge bg-secondary">{{ incident.alert_count }}</span></td>
+                        <td>
+                            {% set risk_color = 'text-danger' if incident.risk_score > 70 else ('text-warning' if incident.risk_score > 40 else 'text-success') %}
+                            <span class="{{ risk_color }} fw-bold">{{ incident.risk_score }}</span>
+                        </td>
+                        <td class="text-muted small time-ago" data-time="{{ incident.created_at }}">{{ incident.created_at }}</td>
+                        <td style="white-space: nowrap; width: 140px;">
+                            <div class="d-flex justify-content-center gap-2 flex-nowrap">
+                                <button class="btn btn-sm btn-outline-primary px-2" title="View Details"
+                                    data-bs-toggle="modal" data-bs-target="#viewIncidentModal"
+                                    data-id="INC-{{ incident.incident_id }}"
+                                    data-title="{{ incident.title }}"
+                                    data-severity="{{ incident.severity }}"
+                                    data-status="{{ incident.status }}"
+                                    data-risk="{{ incident.risk_score }}"
+                                    data-assigned="{{ incident.assigned_user or 'Unassigned' }}"
+                                    data-creator="{{ incident.creator or 'System' }}"
+                                    data-desc="{{ incident.description or 'No description available.' }}"
+                                    data-alerts="{{ incident.alert_count }}"
+                                    data-time="{{ incident.created_at }}"
+                                    onclick="viewIncident(this)">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-info px-2" title="Update Status" data-bs-toggle="modal" data-bs-target="#editIncidentModal" data-id="{{ incident.incident_id }}" data-status="{{ incident.status }}" data-assigned="{{ incident.assigned_to or '' }}" onclick="editIncident(this)"><i class="bi bi-pencil"></i></button>
+                                {% if session.role == 'Admin' %}
+                                <form action="/incidents/delete/{{ incident.incident_id }}" method="POST" class="d-inline m-0 p-0" onsubmit="return confirm('Delete this incident?');"><button type="submit" class="btn btn-sm btn-outline-danger px-2" title="Delete"><i class="bi bi-trash"></i></button></form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="9" class="text-center text-muted py-4">No incidents found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Incident Modal -->
+<div class="modal fade" id="addIncidentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content glass-modal">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Create Incident</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/incidents/add" method="POST">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Incident Title</label>
+                            <input type="text" class="form-control" name="title" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Severity</label>
+                            <select class="form-select" name="severity" required>
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="4"></textarea>
+                        </div>
+                        <div class="col-md-{% if session.role == 'Admin' %}6{% else %}12{% endif %}">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status" required>
+                                <option value="New">New</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="On Hold">On Hold</option>
+                                <option value="Resolved">Resolved</option>
+                                <option value="Closed">Closed</option>
+                            </select>
+                        </div>
+                        {% if session.role == 'Admin' %}
+                        <div class="col-md-6">
+                            <label class="form-label">Assigned To</label>
+                            <select class="form-select" name="assigned_to">
+                                <option value="">Unassigned</option>
+                                {% for user in users %}
+                                <option value="{{ user.user_id }}">{{ user.full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                        <div class="col-12">
+                            <label class="form-label">Link Alerts</label>
+                            <select class="form-select" name="linked_alerts" multiple style="height: 100px;">
+                                {% for alert in alerts %}
+                                <option value="{{ alert.alert_id }}">ALT-{{ alert.alert_id }}: {{ alert.title }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text text-muted">Hold Ctrl/Cmd to select multiple alerts.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Incident</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- View Incident Modal -->
+<div class="modal fade" id="viewIncidentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content glass-modal">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title" id="viewIncidentModalTitle">Incident Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="text-muted small">Incident ID</label>
+                        <div id="viewIncidentId" class="fw-bold font-monospace"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">Severity</label>
+                        <div id="viewIncidentSeverity"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">Status</label>
+                        <div id="viewIncidentStatus"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">Risk Score</label>
+                        <div id="viewIncidentRisk" class="fw-bold"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">Assigned To</label>
+                        <div id="viewIncidentAssigned" class="fw-medium"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">Created By</label>
+                        <div id="viewIncidentCreator" class="fw-medium"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">Linked Alerts</label>
+                        <div id="viewIncidentAlerts" class="fw-medium"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small">Created Time</label>
+                        <div id="viewIncidentTime" class="small text-muted"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="text-muted small">Description</label>
+                        <div id="viewIncidentDesc" class="p-2 rounded bg-dark border border-secondary small text-light"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Incident Modal -->
+<div class="modal fade" id="editIncidentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content glass-modal">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Update Incident Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editIncidentForm" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status" id="editIncidentStatus" required>
+                            <option value="Open">Open</option>
+                            <option value="Investigating">Investigating</option>
+                            <option value="Contained">Contained</option>
+                            <option value="Eradicated">Eradicated</option>
+                            <option value="Recovered">Recovered</option>
+                            <option value="Closed">Closed</option>
+                        </select>
+                    </div>
+                    {% if session.role == 'Admin' %}
+                    <div class="mb-3">
+                        <label class="form-label">Assign To</label>
+                        <select class="form-select" name="assigned_to" id="editIncidentAssigned">
+                            <option value="">Unassigned</option>
+                            {% for u in users %}
+                            <option value="{{ u.user_id }}">{{ u.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Incident</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+function viewIncident(btn) {
+    document.getElementById('viewIncidentModalTitle').innerText = btn.getAttribute('data-title');
+    document.getElementById('viewIncidentId').innerText = btn.getAttribute('data-id');
+    document.getElementById('viewIncidentSeverity').innerHTML = '<span class="badge badge-severity-' + btn.getAttribute('data-severity').toLowerCase() + '">' + btn.getAttribute('data-severity') + '</span>';
+    document.getElementById('viewIncidentStatus').innerHTML = '<span class="badge badge-status-' + btn.getAttribute('data-status').toLowerCase().replace(' ', '-') + '">' + btn.getAttribute('data-status') + '</span>';
+    document.getElementById('viewIncidentRisk').innerText = btn.getAttribute('data-risk') + ' / 100';
+    document.getElementById('viewIncidentAssigned').innerText = btn.getAttribute('data-assigned');
+    document.getElementById('viewIncidentCreator').innerText = btn.getAttribute('data-creator');
+    document.getElementById('viewIncidentAlerts').innerText = btn.getAttribute('data-alerts') + ' alert(s)';
+    document.getElementById('viewIncidentTime').innerText = btn.getAttribute('data-time');
+    document.getElementById('viewIncidentDesc').innerText = btn.getAttribute('data-desc');
+}
+
+function editIncident(btn) {
+    const id = btn.getAttribute('data-id');
+    const status = btn.getAttribute('data-status');
+    document.getElementById('editIncidentForm').action = '/incidents/edit/' + id;
+    document.getElementById('editIncidentStatus').value = status;
+    const assignedEl = document.getElementById('editIncidentAssigned');
+    if (assignedEl) {
+        assignedEl.value = btn.getAttribute('data-assigned');
+    }
+}
+</script>
+
+{% endblock %}
+

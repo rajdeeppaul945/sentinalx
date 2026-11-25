@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold text-navy">Log Management</h4>
+</div>
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Timestamp</th>
+                        <th>Device</th>
+                        <th>Source IP</th>
+                        <th>Event Type</th>
+                        <th>Severity</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log.log_id }}</td>
+                        <td>{{ log.timestamp }}</td>
+                        <td>{{ log.device_name }}</td>
+                        <td>{{ log.source_ip }}</td>
+                        <td>{{ log.event_type }}</td>
+                        <td>
+                            {% if log.severity == 'Critical' %}<span class="badge bg-danger">Critical</span>
+                            {% elif log.severity == 'High' %}<span class="badge bg-warning text-dark">High</span>
+                            {% elif log.severity == 'Medium' %}<span class="badge bg-info">Medium</span>
+                            {% else %}<span class="badge bg-success">Low</span>{% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('logs.details', log_id=log.log_id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> View</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<nav>
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('logs.index', page=page-1) }}">Previous</a>
+        </li>
+        <li class="page-item active"><a class="page-link" href="#">{{ page }}</a></li>
+        <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('logs.index', page=page+1) }}">Next</a>
+        </li>
+    </ul>
+</nav>
+{% endblock %}

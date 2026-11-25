@@ -1,0 +1,9 @@
+python patch_landing.py
+python patch_landing_nav.py
+python patch_landing_sections.py
+python patch_contact_placeholders.py
+python patch_buttons_oval.py
+python patch_hero_image.py
+python patch_landing_footer.py
+python patch_lang_switcher_utf8.py
+python patch_landing_font.py

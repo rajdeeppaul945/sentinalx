@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block page_title %}Device Inventory
+{% endblock %}
+
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card glass-card border-top-cyan h-100">
+            <div class="card-body p-3 text-center">
+                <h6 class="text-muted text-uppercase mb-2">Total Devices</h6>
+                <h2 class="text-cyan mb-0 fw-bold">{{ devices | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card glass-card border-top-success h-100">
+            <div class="card-body p-3 text-center">
+                <h6 class="text-muted text-uppercase mb-2">Active</h6>
+                <h2 class="text-success mb-0 fw-bold">{{ devices | selectattr('status', 'equalto', 'Active') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card glass-card border-top-warning h-100">
+            <div class="card-body p-3 text-center">
+                <h6 class="text-muted text-uppercase mb-2">Inactive</h6>
+                <h2 class="text-warning mb-0 fw-bold">{{ devices | selectattr('status', 'equalto', 'Inactive') | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card glass-card border-top-danger h-100">
+            <div class="card-body p-3 text-center">
+                <h6 class="text-muted text-uppercase mb-2">High Risk</h6>
+                <h2 class="text-danger mb-0 fw-bold">{{ devices | selectattr('risk_score', 'greaterthan', 70) | list | length }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    {% if session.role == 'Admin' %}
+<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDeviceModal">
+        <i class="bi bi-plus-lg me-1"></i> Register Device
+    </button>
+{% endif %}
+</div>
+
+<div class="card glass-card mb-4">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover custom-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Hostname</th>
+                        <th>IP Address</th>
+                        <th>Type</th>
+                        <th>OS</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Risk Score</th>
+                        <th>Logs</th>
+                        <th>Alerts</th>
+                        {% if session.role == "Admin" %}<th class="text-center">Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in devices %}
+                    <tr>
+                        <td class="fw-medium"><i class="bi bi-hdd me-2 text-cyan"></i>{{ device.hostname }}</td>
+                        <td class="font-monospace text-muted small">{{ device.ip_address }}</td>
+                        <td>{{ device.device_type }}</td>
+                        <td class="small text-muted">{{ device.os_info }}</td>
+                        <td>{{ device.location or '-' }}</td>
+                        <td>
+                            <span class="badge {% if device.status == 'Active' %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ device.status }}
+                            </span>
+                        </td>
+                        <td style="width: 150px;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small {% if device.risk_score > 70 %}text-danger{% elif device.risk_score > 40 %}text-warning{% else %}text-success{% endif %} fw-bold">{{ device.risk_score }}</span>
+                            </div>
+                            <div class="progress dark-progress" style="height: 6px;">
+                                {% set color = 'bg-danger' if device.risk_score > 70 else ('bg-warning' if device.risk_score > 40 else 'bg-success') %}
+                                <div class="progress-bar {{ color }}" role="progressbar" style="width: {{ device.risk_score }}%"></div>
+                            </div>
+                        </td>
+                        <td><span class="badge bg-secondary">{{ device.log_count }}</span></td>
+                        <td>
+                            {% if device.alert_count > 0 %}
+                            <span class="badge bg-danger">{{ device.alert_count }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">0</span>
+                            {% endif %}
+                        </td>
+                        {% if session.role == "Admin" %}<td style="white-space: nowrap; width: 120px;">
+                            <div class="d-flex justify-content-center gap-2 flex-nowrap">
+                                <button class="btn btn-sm btn-outline-info px-2" title="Edit" data-bs-toggle="modal" data-bs-target="#editDeviceModal" data-id="{{ device.device_id }}" data-hostname="{{ device.hostname }}" data-ip="{{ device.ip_address }}" data-status="{{ device.status }}" onclick="editDevice(this)"><i class="bi bi-pencil"></i></button>
+                                <form action="/devices/delete/{{ device.device_id }}" method="POST" class="d-inline m-0 p-0" onsubmit="return confirm('Remove this device?');"><button type="submit" class="btn btn-sm btn-outline-danger px-2" title="Remove"><i class="bi bi-trash"></i></button></form>
+                            </div>
+                        </td>{% endif %}
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="10" class="text-center text-muted py-4">No devices registered.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Device Modal -->
+<div class="modal fade" id="addDeviceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content glass-modal">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Register Device</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/devices/add" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Hostname</label>
+                        <input type="text" class="form-control" name="hostname" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">IP Address</label>
+                        <input type="text" class="form-control" name="ip_address" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Device Type</label>
+                        <select class="form-select" name="device_type" required>
+                            <option value="Server">Server</option>
+                            <option value="Workstation">Workstation</option>
+                            <option value="Firewall">Firewall</option>
+                            <option value="Router">Router</option>
+                            <option value="Switch">Switch</option>
+                            <option value="IDS/IPS">IDS/IPS</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">OS Info</label>
+                        <input type="text" class="form-control" name="os_info" placeholder="e.g. Windows Server 2022">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Location</label>
+                        <input type="text" class="form-control" name="location">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status" required>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Register</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- Edit Device Modal -->
+<div class="modal fade" id="editDeviceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content glass-modal">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Edit Device</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editDeviceForm" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Hostname</label>
+                        <input type="text" class="form-control" name="hostname" id="editDeviceHostname" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">IP Address</label>
+                        <input type="text" class="form-control" name="ip_address" id="editDeviceIp" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status" id="editDeviceStatus" required>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                            <option value="Maintenance">Maintenance</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+function editDevice(btn) {
+    const id = btn.getAttribute('data-id');
+    const hostname = btn.getAttribute('data-hostname');
+    const ip = btn.getAttribute('data-ip');
+    const status = btn.getAttribute('data-status');
+    document.getElementById('editDeviceForm').action = '/devices/edit/' + id;
+    document.getElementById('editDeviceHostname').value = hostname;
+    document.getElementById('editDeviceIp').value = ip;
+    document.getElementById('editDeviceStatus').value = status;
+}
+</script>
+
+{% endblock %}
+

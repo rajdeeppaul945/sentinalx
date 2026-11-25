@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block page_title %}MITRE ATT&CK Framework{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card glass-card border-top-cyan h-100">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase mb-1">Tactics Covered</h6>
+                        <h3 class="mb-0 fw-bold">{{ tactics | length }}</h3>
+                    </div>
+                    <i class="bi bi-diagram-3 fs-1 text-cyan opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card glass-card border-top-success h-100">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase mb-1">Techniques Mapped</h6>
+                        <h3 class="mb-0 fw-bold">
+                            {{ tactics | map(attribute='techniques') | map('length') | sum }}
+                        </h3>
+                    </div>
+                    <i class="bi bi-diagram-2 fs-1 text-success opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card glass-card border-top-danger h-100">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase mb-1">Alerts with MITRE</h6>
+                        <h3 class="mb-0 fw-bold">{{ alert_counts.values() | sum }}</h3>
+                    </div>
+                    <i class="bi bi-exclamation-triangle fs-1 text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card glass-card">
+    <div class="card-body p-4">
+        <div class="mitre-matrix-container overflow-auto">
+            <table class="table table-bordered mitre-matrix mb-0">
+                <thead class="sticky-top bg-light shadow-sm">
+                    <tr>
+                        {% for tactic in tactics %}
+                        <th class="text-center bg-light p-2 border-bottom" style="min-width: 180px; z-index: 10;">
+                            <div class="fw-bold text-dark mb-1">{{ tactic.tactic_name }}</div>
+                            <div class="small text-muted">{{ tactic.techniques | length }} techniques</div>
+                            {% if tactic.tactic_name in alert_counts and alert_counts[tactic.tactic_name] > 0 %}
+                            <span class="badge bg-danger mt-1">{{ alert_counts[tactic.tactic_name] }} Alerts</span>
+                            {% endif %}
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody class="bg-white">
+                    <tr>
+                        {% for tactic in tactics %}
+                        <td class="p-2 align-top border-end border-light">
+                            <div class="d-flex flex-column gap-2">
+                                {% for tech in tactic.techniques %}
+                                {% set count = technique_alert_counts.get(tech.technique_name, 0) %}
+                                <div class="card technique-card {% if count > 0 %}border-danger bg-danger-subtle{% else %}border-secondary-subtle bg-light{% endif %} shadow-sm hover-glow" role="button">
+                                    <div class="card-body p-2 position-relative">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <span class="{% if count > 0 %}text-danger{% else %}text-primary{% endif %} fw-bold small">{{ tech.external_id }}</span>
+                                            {% if count > 0 %}
+                                            <span class="badge bg-danger rounded-pill" style="font-size: 0.65rem;">{{ count }}</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="small lh-sm text-dark fw-medium">{{ tech.technique_name }}</div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold text-navy">Alert Management</h4>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Created At</th>
+                        <th>Title</th>
+                        <th>Severity</th>
+                        <th>Risk Score</th>
+                        <th>Source IP</th>
+                        <th>Rule Triggered</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alert in alerts %}
+                    <tr>
+                        <td>{{ alert.alert_id }}</td>
+                        <td>{{ alert.created_at }}</td>
+                        <td>{{ alert.title }}</td>
+                        <td>
+                            {% if alert.severity == 'Critical' %}<span class="badge bg-danger">Critical</span>
+                            {% elif alert.severity == 'High' %}<span class="badge bg-warning text-dark">High</span>
+                            {% elif alert.severity == 'Medium' %}<span class="badge bg-info">Medium</span>
+                            {% else %}<span class="badge bg-success">Low</span>{% endif %}
+                        </td>
+                        <td>{{ alert.risk_score }}</td>
+                        <td>{{ alert.source_ip }}</td>
+                        <td>{{ alert.rule_name }}</td>
+                        <td><span class="badge bg-secondary">{{ alert.status }}</span></td>
+                        <td>
+                            <a href="{{ url_for('alerts.details', alert_id=alert.alert_id) }}" class="btn btn-sm btn-primary">Investigate</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-3">
+    <h4 class="fw-bold text-navy">Login History</h4>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>User</th>
+                        <th>IP Address</th>
+                        <th>Login Time</th>
+                        <th>Logout Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in history %}
+                    <tr>
+                        <td>{{ h.username }}</td>
+                        <td>{{ h.ip_address }}</td>
+                        <td>{{ h.login_time }}</td>
+                        <td>{{ h.logout_time or '-' }}</td>
+                        <td>
+                            {% if h.status == 'Success' %}<span class="badge bg-success">Success</span>
+                            {% else %}<span class="badge bg-danger">Failed</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

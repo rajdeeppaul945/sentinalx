@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('logs.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to Logs</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white pt-3">
+        <h5 class="fw-bold text-navy mb-0">Log Detail: #{{ log.log_id }}</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-bordered">
+                    <tr><th>Timestamp</th><td>{{ log.timestamp }}</td></tr>
+                    <tr><th>Event Type</th><td>{{ log.event_type }}</td></tr>
+                    <tr><th>Category</th><td>{{ log.event_category }}</td></tr>
+                    <tr><th>Source</th><td>{{ log.event_source }}</td></tr>
+                    <tr><th>Message</th><td>{{ log.message }}</td></tr>
+                    <tr><th>Severity</th>
+                        <td>
+                            <span class="badge {% if log.severity == 'Critical' %}bg-danger{% elif log.severity == 'High' %}bg-warning{% elif log.severity == 'Medium' %}bg-info{% else %}bg-success{% endif %}">{{ log.severity }}</span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-bordered">
+                    <tr><th>Device</th><td>{{ log.device_name }}</td></tr>
+                    <tr><th>Source IP</th><td>{{ log.source_ip }}</td></tr>
+                    <tr><th>Destination IP</th><td>{{ log.destination_ip }}</td></tr>
+                    <tr><th>Username</th><td>{{ log.username }}</td></tr>
+                    <tr><th>Risk Score</th><td>{{ log.risk_score }}/100</td></tr>
+                    <tr><th>Status</th><td>{{ log.status }}</td></tr>
+                </table>
+            </div>
+        </div>
+        
+        <h6 class="mt-4 fw-bold">Raw Log Data</h6>
+        <div class="bg-light p-3 border rounded">
+            <pre class="mb-0"><code>{{ log.raw_log }}</code></pre>
+        </div>
+    </div>
+</div>
+{% endblock %}

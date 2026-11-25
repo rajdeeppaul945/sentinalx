@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-3">
+    <h4 class="fw-bold text-navy">Detection Rules</h4>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rule Name</th>
+                        <th>Event Type</th>
+                        <th>Threshold</th>
+                        <th>Time Window (s)</th>
+                        <th>Severity</th>
+                        <th>MITRE Technique</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rule in rules %}
+                    <tr>
+                        <td><strong>{{ rule.rule_name }}</strong><br><small class="text-muted">{{ rule.description }}</small></td>
+                        <td>{{ rule.event_type }}</td>
+                        <td>{{ rule.threshold }}</td>
+                        <td>{{ rule.time_window }}</td>
+                        <td>{{ rule.severity }}</td>
+                        <td>{{ rule.mitre_technique }} - {{ rule.technique_name }}</td>
+                        <td>
+                            {% if rule.enabled %}<span class="badge bg-success">Enabled</span>
+                            {% else %}<span class="badge bg-danger">Disabled</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
